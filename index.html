@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>中国語 復習アプリ｜東京農工大学</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root{
+    --bg:#f5f3ee; --card:#ffffff; --ink:#2b2b2b; --sub:#6b6b6b;
+    --brand:#b23a2e; --brand2:#c9722e; --ok:#2e7d4f; --ng:#c0392b;
+    --line:#e3ded4; --soft:#faf8f3; --accent:#f3e6cf;
+  }
+  body{ font-family:"Hiragino Sans","Yu Gothic","Microsoft YaHei","PingFang SC",sans-serif;
+    background:var(--bg); color:var(--ink); line-height:1.6; -webkit-font-smoothing:antialiased; }
+  header{ background:linear-gradient(135deg,var(--brand),var(--brand2)); color:#fff; padding:20px 16px 16px; }
+  header h1{ font-size:20px; letter-spacing:1px; }
+  header p{ font-size:12.5px; opacity:.92; margin-top:3px; }
+  .wrap{ max-width:860px; margin:0 auto; padding:0 14px 60px; }
+  .controls{ background:var(--card); border:1px solid var(--line); border-radius:14px; padding:12px; margin:14px 0; }
+  .row{ display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  .label{ font-size:12px; color:var(--sub); margin-right:4px; }
+  .chip{ border:1px solid var(--line); background:var(--soft); color:var(--ink); border-radius:999px;
+    padding:6px 12px; font-size:13px; cursor:pointer; transition:.15s; }
+  .chip:hover{ border-color:var(--brand); }
+  .chip.on{ background:var(--brand); color:#fff; border-color:var(--brand); }
+  .tabs{ display:flex; flex-wrap:wrap; gap:6px; margin:14px 0; }
+  .tab{ flex:1 1 auto; text-align:center; border:1px solid var(--line); background:var(--card);
+    border-radius:10px; padding:10px 6px; font-size:13px; cursor:pointer; min-width:90px; transition:.15s; }
+  .tab.on{ background:var(--accent); border-color:var(--brand2); font-weight:700; }
+  .tab .emo{ display:block; font-size:18px; margin-bottom:2px; }
+  .panel{ background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px; }
+  .panel h2{ font-size:16px; margin-bottom:4px; }
+  .panel .hint{ font-size:12.5px; color:var(--sub); margin-bottom:14px; }
+  .scorebar{ display:flex; justify-content:space-between; align-items:center; font-size:13px;
+    color:var(--sub); margin-bottom:10px; }
+  .btn{ background:var(--brand); color:#fff; border:none; border-radius:9px; padding:9px 16px;
+    font-size:14px; cursor:pointer; transition:.15s; }
+  .btn:hover{ filter:brightness(1.06); }
+  .btn.ghost{ background:var(--soft); color:var(--ink); border:1px solid var(--line); }
+  .btn.sm{ padding:6px 12px; font-size:13px; }
+  .q{ border-top:1px dashed var(--line); padding:16px 0; }
+  .q:first-child{ border-top:none; }
+  .qnum{ font-size:12px; color:var(--brand); font-weight:700; }
+  .qtext{ font-size:16px; margin:4px 0 10px; }
+  .qtext .jp{ font-size:12.5px; color:var(--sub); display:block; }
+  .opts{ display:flex; flex-wrap:wrap; gap:8px; }
+  .opt{ border:1px solid var(--line); background:var(--soft); border-radius:8px; padding:8px 14px;
+    font-size:15px; cursor:pointer; transition:.12s; }
+  .opt:hover{ border-color:var(--brand2); }
+  .opt.sel{ border-color:var(--brand); background:var(--accent); }
+  .opt.correct{ background:#e5f4ea; border-color:var(--ok); color:var(--ok); font-weight:700; }
+  .opt.wrong{ background:#fbe9e7; border-color:var(--ng); color:var(--ng); }
+  input.blank{ font-size:15px; padding:6px 10px; border:1px solid var(--line); border-radius:7px;
+    width:150px; font-family:inherit; }
+  .fb{ font-size:13.5px; margin-top:8px; padding:7px 10px; border-radius:7px; display:none; }
+  .fb.show{ display:block; }
+  .fb.good{ background:#e5f4ea; color:var(--ok); }
+  .fb.bad{ background:#fbe9e7; color:var(--ng); }
+  /* flashcards */
+  .fc{ perspective:1000px; margin:0 auto; max-width:420px; }
+  .fcard{ position:relative; height:210px; cursor:pointer; }
+  .fcard .face{ position:absolute; inset:0; border-radius:16px; display:flex; flex-direction:column;
+    align-items:center; justify-content:center; backface-visibility:hidden; transition:transform .5s;
+    border:1px solid var(--line); padding:16px; text-align:center; }
+  .fcard .front{ background:var(--card); transform:rotateY(0); }
+  .fcard .back{ background:var(--accent); transform:rotateY(180deg); }
+  .fcard.flip .front{ transform:rotateY(-180deg); }
+  .fcard.flip .back{ transform:rotateY(0); }
+  .hanzi{ font-size:46px; font-weight:700; letter-spacing:2px; }
+  .pinyin{ font-size:20px; color:var(--brand); margin-top:6px; }
+  .jpmean{ font-size:18px; margin-top:10px; }
+  .fc-nav{ display:flex; justify-content:space-between; align-items:center; margin-top:14px; }
+  .fc-count{ font-size:13px; color:var(--sub); }
+  /* matching */
+  .match{ display:grid; grid-template-columns:1fr 1fr; gap:24px; }
+  .mcol{ display:flex; flex-direction:column; gap:8px; }
+  .mitem{ border:1px solid var(--line); background:var(--soft); border-radius:8px; padding:10px;
+    font-size:15px; cursor:pointer; transition:.12s; text-align:center; }
+  .mitem:hover{ border-color:var(--brand2); }
+  .mitem.sel{ border-color:var(--brand); background:var(--accent); }
+  .mitem.done{ background:#e5f4ea; border-color:var(--ok); color:var(--ok); cursor:default; }
+  .mitem.err{ animation:shake .3s; }
+  @keyframes shake{ 0%,100%{transform:translateX(0)} 25%{transform:translateX(-5px)} 75%{transform:translateX(5px)} }
+  /* ordering */
+  .order-build{ min-height:48px; border:1px dashed var(--brand2); border-radius:9px; padding:8px;
+    display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px; background:var(--soft); }
+  .order-pool{ display:flex; flex-wrap:wrap; gap:6px; }
+  .word{ border:1px solid var(--line); background:var(--card); border-radius:7px; padding:7px 12px;
+    font-size:15px; cursor:pointer; transition:.12s; }
+  .word:hover{ border-color:var(--brand); }
+  .word.used{ opacity:.3; pointer-events:none; }
+  .word.inbuild{ background:var(--accent); border-color:var(--brand2); }
+  .footer{ text-align:center; font-size:11.5px; color:var(--sub); margin-top:24px; }
+  .done-msg{ text-align:center; padding:24px; font-size:15px; color:var(--ok); font-weight:700; }
+  @media(max-width:560px){ .hanzi{font-size:38px} .match{gap:12px} }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap" style="padding-bottom:0">
+    <h1>中国語 復習アプリ</h1>
+    <p>東京農工大学・全7課対応 ｜ 単語・文法・作文・並べ替え・訂正・マッチング</p>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="controls">
+    <div class="row" style="margin-bottom:8px">
+      <span class="label">課を選ぶ / 选择课程</span>
+      <span class="chip on" data-lesson="all">全部</span>
+      <span class="chip" data-lesson="1">第1課</span>
+      <span class="chip" data-lesson="2">第2課</span>
+      <span class="chip" data-lesson="3">第3課</span>
+      <span class="chip" data-lesson="4">第4課</span>
+      <span class="chip" data-lesson="5">第5課</span>
+      <span class="chip" data-lesson="6">第6課</span>
+      <span class="chip" data-lesson="7">第7課</span>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <div class="tab on" data-mode="flash"><span class="emo">🃏</span>単語カード</div>
+    <div class="tab" data-mode="fill"><span class="emo">✏️</span>文法穴埋め</div>
+    <div class="tab" data-mode="trans"><span class="emo">🗣️</span>作文・翻訳</div>
+    <div class="tab" data-mode="order"><span class="emo">🔀</span>並べ替え</div>
+    <div class="tab" data-mode="fix"><span class="emo">🔧</span>間違い訂正</div>
+    <div class="tab" data-mode="match"><span class="emo">🔗</span>マッチング</div>
+  </div>
+
+  <div id="app" class="panel"></div>
+
+  <div class="footer">東京農工大学 中国語｜復習用 Web アプリ ｜ 教材内容に基づいて作成</div>
+</div>
+
+<script>
+/* ============ DATA ============ */
+const VOCAB = {
+1:[["好","hǎo","良い"],["老师","lǎoshī","先生"],["很","hěn","とても"],["高兴","gāoxìng","うれしい"],["认识","rènshi","知る／知り合う"],["也","yě","も"],["请多关照","qǐng duō guānzhào","どうぞよろしく"],["请多多指教","qǐng duōduō zhǐjiào","ご指導ください"],["再见","zàijiàn","さようなら"],["早上","zǎoshang","朝"],["晚上","wǎnshang","夜"],["谢谢","xièxie","ありがとう"],["进","jìn","入る"],["坐","zuò","座る"],["不客气","bú kèqi","どういたしまして"],["对不起","duìbuqǐ","すみません"],["没关系","méi guānxi","大丈夫です"],["问","wèn","尋ねる"],["讲","jiǎng","話す／言う"]],
+2:[["哪个","nǎge","どの／どれ"],["系","xì","学部"],["学生","xuésheng","学生"],["工学系","gōngxué xì","工学部"],["专业","zhuānyè","専攻／専門"],["什么","shénme","何"],["机械系统工学","jīxiè xìtǒng gōngxué","機械システム工学"],["贵姓","guìxìng","お名前は（丁寧）"],["免贵","miǎnguì","（謙譲表現）"],["名字","míngzi","名前"],["呢","ne","〜は？（問い返し）"],["农学系","nóngxué xì","農学部"],["智能信息系统工学","zhìnéng xìnxī xìtǒng gōngxué","知能情報システム工学"],["地域生态系统学","dìyù shēngtài xìtǒng xué","地域生態システム学"],["应用化学","yìngyòng huàxué","応用化学"],["应用生物科学","yìngyòng shēngwù kēxué","応用生物科学"],["环境资源科学","huánjìng zīyuán kēxué","環境資源科学"],["生物生产学","shēngwù shēngchǎn xué","生物生産学"],["大学","dàxué","大学"],["姓","xìng","姓（〜という姓）"],["叫","jiào","（名前を）〜という"],["是","shì","〜である"],["的","de","〜の"]],
+3:[["几年级","jǐ niánjí","何年生"],["年级","niánjí","学年"],["今年","jīnnián","今年"],["多大","duō dà","何歳（年齢を尋ねる）"],["岁","suì","歳"],["家","jiā","家／家庭"],["有","yǒu","ある／いる／持っている"],["口","kǒu","（家族を数える量詞）"],["人","rén","人"],["和","hé","と（名詞をつなぐ）"],["几岁","jǐ suì","何歳（主に子ども）"],["年纪","niánjì","年齢"],["个","ge","（最も一般的な量詞）"],["他","tā","彼"],["她","tā","彼女"],["独生子女","dúshēng zǐnǚ","一人っ子"],["独生子","dúshēngzǐ","一人息子"],["两","liǎng","二（量詞の前）"],["独生女","dúshēngnǚ","一人娘"],["爸爸","bàba","お父さん"],["妈妈","māma","お母さん"],["哥哥","gēge","兄"],["姐姐","jiějie","姉"],["弟弟","dìdi","弟"],["妹妹","mèimei","妹"]],
+4:[["教室","jiàoshì","教室"],["在","zài","〜にある／いる"],["哪儿","nǎr","どこ"],["教学楼","jiàoxué lóu","講義棟"],["图书馆","túshūguǎn","図書館"],["管理栋","guǎnlǐ dòng","管理棟"],["食堂","shítáng","食堂"],["宿舍","sùshè","宿舎／寮"],["体育馆","tǐyùguǎn","体育館"],["还","hái","さらに／まだ"],["博物馆","bówùguǎn","博物館"],["实验室","shíyànshì","実験室"],["农场","nóngchǎng","農場"],["网球场","wǎngqiúchǎng","テニスコート"],["棒球场","bàngqiúchǎng","野球場"],["运动场","yùndòngchǎng","運動場"],["医院","yīyuàn","病院"],["保健中心","bǎojiàn zhōngxīn","保健センター"],["课外活动中心","kèwài huódòng zhōngxīn","課外活動センター"],["前面","qiánmiàn","前"],["后面","hòumiàn","後ろ"],["左边","zuǒbian","左"],["右边","yòubian","右"],["旁边","pángbiān","そば"]],
+5:[["今天","jīntiān","今日"],["星期几","xīngqī jǐ","何曜日"],["课","kè","授業／課"],["汉语","Hànyǔ","中国語"],["几点","jǐ diǎn","何時"],["上课","shàng kè","授業をする／出る"],["下课","xià kè","授業が終わる"],["点","diǎn","時（時間の単位）"],["半","bàn","半（30分）"],["分","fēn","分（時間の単位）"],["物理","wùlǐ","物理"],["化学","huàxué","化学"],["明天","míngtiān","明日"],["体育","tǐyù","体育"],["数学","shùxué","数学"],["英语","Yīngyǔ","英語"],["实验","shíyàn","実験"],["化学实验","huàxué shíyàn","化学実験"],["生物学实验","shēngwùxué shíyàn","生物学実験"],["星期一","xīngqī yī","月曜日"],["星期二","xīngqī èr","火曜日"],["星期三","xīngqī sān","水曜日"],["星期四","xīngqī sì","木曜日"],["星期五","xīngqī wǔ","金曜日"],["星期六","xīngqī liù","土曜日"],["星期日","xīngqī rì","日曜日"],["上午","shàngwǔ","午前"],["下午","xiàwǔ","午後"]],
+6:[["学","xué","学ぶ"],["人工智能","réngōng zhìnéng","人工知能"],["为什么","wèi shénme","なぜ／どうして"],["因为","yīnwèi","…だから／なぜなら"],["喜欢","xǐhuan","好きだ"],["编程","biānchéng","プログラミングする"],["希望","xīwàng","希望する／望む"],["解决","jiějué","解決する"],["问题","wèntí","問題／課題"],["世界粮食问题","shìjiè liángshi wèntí","世界の食糧問題"],["具体","jùtǐ","具体的に"],["研究","yánjiū","研究する"],["基因编辑","jīyīn biānjí","遺伝子編集"],["所以","suǒyǐ","だから／そのため"],["网上","wǎngshàng","ネット上で／オンライン"],["宇宙","yǔzhòu","宇宙"],["航空","hángkōng","航空"],["火箭","huǒjiàn","ロケット"],["环境资源问题","huánjìng zīyuán wèntí","環境資源問題"]],
+7:[["做","zuò","する／作る"],["难","nán","難しい"],["觉得","juéde","〜と思う／感じる"],["报告","bàogào","レポート／報告"],["写","xiě","書く"],["怎么样","zěnmeyàng","どう／いかが"],["虽然","suīrán","〜だけれども"],["有点","yǒudiǎn","少し／ちょっと"],["但是","dànshì","しかし／でも"],["有意思","yǒu yìsi","面白い／興味深い"],["数据","shùjù","データ"],["整理","zhěnglǐ","整理する"],["结果","jiéguǒ","結果"],["不错","búcuò","悪くない"],["作业","zuòyè","宿題／課題"],["知道","zhīdào","知っている／わかる"],["重要","zhòngyào","重要だ"]]
+};
+
+/* fill-in-blank: {l, cn(汉字with __), jp, opts[], ans} */
+const FILL = [
+{l:1,cn:"A：你好吗？　B：我__好，谢谢！",jp:"お元気ですか。／元気です、ありがとう。",opts:["很","是","的"],ans:"很"},
+{l:1,cn:"老师，__好！",jp:"先生、こんにちは。（丁寧に）",opts:["你","您","他"],ans:"您"},
+{l:1,cn:"很高兴认识__。",jp:"お会いできてうれしいです。",opts:["你","的","吗"],ans:"你"},
+{l:2,cn:"我__林，叫林静。",jp:"私は林と申します。林静といいます。",opts:["姓","叫","是"],ans:"姓"},
+{l:2,cn:"我__田中健太。",jp:"私は田中健太といいます。",opts:["姓","叫","的"],ans:"叫"},
+{l:2,cn:"我是工学系__学生。",jp:"私は工学部の学生です。",opts:["的","是","很"],ans:"的"},
+{l:2,cn:"我的专业__环境资源科学。",jp:"私の専攻は環境資源科学です。",opts:["是","的","在"],ans:"是"},
+{l:3,cn:"你家有__口人？",jp:"ご家族は何人ですか。",opts:["几","多","什么"],ans:"几"},
+{l:3,cn:"你今年__大？",jp:"今年おいくつですか。",opts:["多","几","很"],ans:"多"},
+{l:3,cn:"我__独生子。",jp:"私は一人息子です。",opts:["是","有","在"],ans:"是"},
+{l:3,cn:"我有__个姐姐。",jp:"私には姉が二人います。",opts:["两","二","个"],ans:"两"},
+{l:4,cn:"教室__教学楼。",jp:"教室は講義棟にあります。",opts:["在","有","是"],ans:"在"},
+{l:4,cn:"图书馆在管理栋__。",jp:"図書館は管理棟のそばにあります。",opts:["旁边","什么","吗"],ans:"旁边"},
+{l:4,cn:"大学__体育馆。",jp:"大学には体育館があります。",opts:["有","在","的"],ans:"有"},
+{l:4,cn:"大学有实验室__？",jp:"大学には実験室がありますか。",opts:["吗","呢","的"],ans:"吗"},
+{l:5,cn:"今天你__课吗？",jp:"今日は授業がありますか。",opts:["有","是","在"],ans:"有"},
+{l:5,cn:"下午一点__课。",jp:"午後1時に授業が始まります。",opts:["上","下","有"],ans:"上"},
+{l:5,cn:"两点__下课。",jp:"2時半に授業が終わります。",opts:["半","分","点"],ans:"半"},
+{l:6,cn:"我在大学__人工智能。",jp:"私は大学で人工知能を勉強しています。",opts:["学","有","在"],ans:"学"},
+{l:6,cn:"我__网上学英语。",jp:"私はオンラインで英語を勉強しています。",opts:["在","是","的"],ans:"在"},
+{l:6,cn:"__我喜欢编程，所以我学人工智能。",jp:"プログラミングが好きなので、人工知能を勉強しています。",opts:["因为","但是","虽然"],ans:"因为"},
+{l:6,cn:"因为我喜欢火箭，__我学宇宙航空。",jp:"ロケットが好きなので、宇宙航空を勉強しています。",opts:["所以","因为","虽然"],ans:"所以"},
+{l:7,cn:"今天你做实验__吗？",jp:"今日は実験をしましたか。",opts:["了","的","呢"],ans:"了"},
+{l:7,cn:"实验报告还__写。",jp:"実験レポートはまだ書いていません。",opts:["没","不","了"],ans:"没"},
+{l:7,cn:"我__得实验课很有意思。",jp:"実験の授業はとても面白いと思います。",opts:["觉","知","认"],ans:"觉"},
+{l:7,cn:"我觉得__有点难，但是很有意思。",jp:"少し難しいけれど、とても面白いと思います。",opts:["虽然","因为","所以"],ans:"虽然"}
+];
+
+/* translation JP->CN: {l, jp, cn} */
+const TRANS = [
+{l:1,jp:"こんにちは。（丁寧に：先生に）",cn:"老师，您好！"},
+{l:1,jp:"お会いできてうれしいです。",cn:"很高兴认识你。"},
+{l:1,jp:"どうぞよろしくお願いします。",cn:"请多关照。"},
+{l:2,jp:"私は林と申します。林静といいます。",cn:"我姓林，叫林静。"},
+{l:2,jp:"私は工学部の学生です。",cn:"我是工学系的学生。"},
+{l:2,jp:"私の専攻は機械システム工学です。",cn:"我的专业是机械系统工学。"},
+{l:2,jp:"あなたはどの学部の学生ですか。",cn:"你是哪个系的学生？"},
+{l:3,jp:"あなたは何年生ですか。",cn:"你几年级？"},
+{l:3,jp:"今年おいくつですか。",cn:"你今年多大？"},
+{l:3,jp:"うちは4人家族です。父、母、兄と私です。",cn:"我家有四口人。爸爸、妈妈、哥哥和我。"},
+{l:4,jp:"教室はどこですか。",cn:"教室在哪儿？"},
+{l:4,jp:"図書館は管理棟のそばにあります。",cn:"图书馆在管理栋旁边。"},
+{l:4,jp:"大学には体育館がありますか。",cn:"大学有体育馆吗？"},
+{l:5,jp:"今日は何曜日ですか。",cn:"今天星期几？"},
+{l:5,jp:"何時に授業が始まりますか。",cn:"几点上课？"},
+{l:5,jp:"午後は数学と英語の授業があります。",cn:"下午有数学课和英语课。"},
+{l:6,jp:"あなたは大学で何を勉強していますか。",cn:"你在大学学什么？"},
+{l:6,jp:"なぜ人工知能を勉強しているのですか。",cn:"你为什么学人工智能？"},
+{l:6,jp:"世界の食糧問題を解決したいからです。",cn:"因为我希望解决世界粮食问题。"},
+{l:7,jp:"今日は実験をしましたか。",cn:"今天你做实验了吗？"},
+{l:7,jp:"レポートはまだ書いていません。",cn:"报告还没写。"},
+{l:7,jp:"少し難しいけれど、とても面白いと思います。",cn:"我觉得虽然有点难，但是很有意思。"}
+];
+
+/* ordering: {l, words[], ans} */
+const ORDER = [
+{l:2,words:["你","是","哪个系","的","学生"],ans:"你是哪个系的学生"},
+{l:2,words:["我","的","专业","是","生物生产学"],ans:"我的专业是生物生产学"},
+{l:2,words:["你","是","哪个大学","的","学生"],ans:"你是哪个大学的学生"},
+{l:3,words:["我","家","有","六","口","人"],ans:"我家有六口人"},
+{l:3,words:["您","母亲","今年","多大","年纪"],ans:"您母亲今年多大年纪"},
+{l:3,words:["我","有","两","个","姐姐"],ans:"我有两个姐姐"},
+{l:4,words:["教室","在","教学楼"],ans:"教室在教学楼"},
+{l:4,words:["大学","有","实验室","吗"],ans:"大学有实验室吗"},
+{l:4,words:["农场","在","宿舍","旁边"],ans:"农场在宿舍旁边"},
+{l:5,words:["你","星期一","几点","下课"],ans:"你星期一几点下课"},
+{l:5,words:["我","下午","有","英语课"],ans:"我下午有英语课"},
+{l:5,words:["明天","你","有","什么","课"],ans:"明天你有什么课"},
+{l:6,words:["你","在","大学","学","什么"],ans:"你在大学学什么"},
+{l:6,words:["我","在","网上","学","英语"],ans:"我在网上学英语"},
+{l:6,words:["因为","我","喜欢","编程","，","所以","我","学","人工智能"],ans:"因为我喜欢编程，所以我学人工智能"},
+{l:7,words:["我","今天","做","实验","了"],ans:"我今天做实验了"},
+{l:7,words:["实验","报告","还","没","写"],ans:"实验报告还没写"},
+{l:7,words:["我","觉得","结果","不错"],ans:"我觉得结果不错"}
+];
+
+/* fix errors: {l, wrong, right, jp} */
+const FIX = [
+{l:1,wrong:"老师，你好！（初対面で先生に丁寧に）",right:"老师，您好！",jp:"目上の人には「您」を使う。"},
+{l:2,wrong:"我是学生的工学系。",right:"我是工学系的学生。",jp:"「的」は修飾語＋的＋名詞の語順。"},
+{l:2,wrong:"我姓叫林静。",right:"我姓林，叫林静。",jp:"姓には「姓」、名前には「叫」を使い分ける。"},
+{l:3,wrong:"你家有几人口？",right:"你家有几口人？",jp:"量詞「口」は数字と名詞の間に入る（几＋口＋人）。"},
+{l:3,wrong:"你今年几岁多大？",right:"你今年多大？",jp:"年齢を尋ねる表現は一つだけ使う。"},
+{l:4,wrong:"大学有农场吗在宿舍旁边？",right:"大学有农场吗？",jp:"「吗」は文末に置く。1文に1つ。"},
+{l:4,wrong:"教室教学楼在。",right:"教室在教学楼。",jp:"存在文は「人／物＋在＋場所」。"},
+{l:5,wrong:"我有课今天。",right:"我今天有课。",jp:"時間を表す語は主語の後・動詞の前に置く。"},
+{l:6,wrong:"我学英语在网上。",right:"我在网上学英语。",jp:"前置詞「在＋場所」は動詞の前に置く。"},
+{l:6,wrong:"我喜欢编程，我学人工智能。（因果を明示）",right:"因为我喜欢编程，所以我学人工智能。",jp:"因果関係は「因为…所以…」で表す。"},
+{l:7,wrong:"我今天做了实验吗？（完了を尋ねる）",right:"今天你做实验了吗？",jp:"完了を尋ねる疑問は「動詞＋目的語＋了吗？」。"},
+{l:7,wrong:"实验报告不写还。",right:"实验报告还没写。",jp:"完了の否定は「还没＋動詞」。"}
+];
+
+/* ============ STATE & HELPERS ============ */
+let curLesson="all", curMode="flash";
+const app=document.getElementById("app");
+const byL=(arr)=> curLesson==="all"? arr : arr.filter(x=>x.l==curLesson);
+const shuffle=(a)=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
+const esc=(s)=>s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+
+/* ============ FLASHCARDS ============ */
+function renderFlash(){
+  let list=[];
+  const ls = curLesson==="all"? [1,2,3,4,5,6,7] : [Number(curLesson)];
+  ls.forEach(l=> VOCAB[l].forEach(v=> list.push({l,hz:v[0],py:v[1],jp:v[2]})));
+  list=shuffle(list);
+  let i=0, showBack=false;
+  app.innerHTML=`
+    <h2>単語カード <span style="font-size:13px;color:var(--sub)">🃏</span></h2>
+    <p class="hint">カードをタップすると答え（ピンイン・意味）が出ます。「知ってる／もう一度」で自己チェック。</p>
+    <div class="scorebar"><span id="fcCount"></span><span id="fcKnown"></span></div>
+    <div class="fc"><div class="fcard" id="fcard">
+      <div class="face front"><div class="hanzi" id="fcHz"></div><div style="font-size:12px;color:var(--sub);margin-top:14px">タップして答えを見る</div></div>
+      <div class="face back"><div class="pinyin" id="fcPy"></div><div class="jpmean" id="fcJp"></div></div>
+    </div></div>
+    <div class="fc-nav">
+      <button class="btn ghost sm" id="fcPrev">← 前</button>
+      <div style="display:flex;gap:6px">
+        <button class="btn ghost sm" id="fcAgain">もう一度</button>
+        <button class="btn sm" id="fcKnow">知ってる ✓</button>
+      </div>
+      <button class="btn ghost sm" id="fcNext">次 →</button>
+    </div>`;
+  let known=new Set();
+  const card=document.getElementById("fcard");
+  function draw(){
+    showBack=false; card.classList.remove("flip");
+    const v=list[i];
+    document.getElementById("fcHz").textContent=v.hz;
+    document.getElementById("fcPy").textContent=v.py;
+    document.getElementById("fcJp").textContent="第"+v.l+"課 ・ "+v.jp;
+    document.getElementById("fcCount").textContent=`${i+1} / ${list.length}`;
+    document.getElementById("fcKnown").textContent=`知ってる：${known.size}`;
+  }
+  card.onclick=()=>{ showBack=!showBack; card.classList.toggle("flip"); };
+  document.getElementById("fcPrev").onclick=()=>{ i=(i-1+list.length)%list.length; draw(); };
+  document.getElementById("fcNext").onclick=()=>{ i=(i+1)%list.length; draw(); };
+  document.getElementById("fcKnow").onclick=()=>{ known.add(list[i].hz); if(i<list.length-1){i++;draw();}else draw(); };
+  document.getElementById("fcAgain").onclick=()=>{ known.delete(list[i].hz); if(i<list.length-1){i++;draw();}else draw(); };
+  draw();
+}
+
+/* ============ FILL ============ */
+function renderFill(){
+  const items=shuffle(byL(FILL));
+  let score=0, answered=0;
+  app.innerHTML=`<h2>文法穴埋め <span style="font-size:13px;color:var(--sub)">✏️</span></h2>
+    <p class="hint">正しい語を選びなさい。选择正确的词填空。</p>
+    <div class="scorebar"><span id="fillProg">0 / ${items.length}</span><span id="fillScore">正解：0</span></div>
+    <div id="fillList"></div>`;
+  const wrap=document.getElementById("fillList");
+  items.forEach((it,idx)=>{
+    const q=document.createElement("div"); q.className="q";
+    q.innerHTML=`<div class="qnum">第${it.l}課 ・ Q${idx+1}</div>
+      <div class="qtext">${esc(it.cn).replace("__",'<b style="color:var(--brand)">（　　）</b>')}<span class="jp">${esc(it.jp)}</span></div>
+      <div class="opts"></div><div class="fb"></div>`;
+    const opts=q.querySelector(".opts"), fb=q.querySelector(".fb");
+    let locked=false;
+    shuffle(it.opts).forEach(o=>{
+      const b=document.createElement("div"); b.className="opt"; b.textContent=o;
+      b.onclick=()=>{
+        if(locked)return; locked=true; answered++;
+        [...opts.children].forEach(c=>{ if(c.textContent===it.ans)c.classList.add("correct"); });
+        if(o===it.ans){ b.classList.add("correct"); score++; fb.className="fb show good"; fb.textContent="✓ 正解！"; }
+        else{ b.classList.add("wrong"); fb.className="fb show bad"; fb.textContent="✗ 正解は「"+it.ans+"」"; }
+        document.getElementById("fillScore").textContent="正解："+score;
+        document.getElementById("fillProg").textContent=answered+" / "+items.length;
+      };
+      opts.appendChild(b);
+    });
+    wrap.appendChild(q);
+  });
+}
+
+/* ============ TRANSLATION ============ */
+function renderTrans(){
+  const items=shuffle(byL(TRANS));
+  app.innerHTML=`<h2>作文・翻訳 <span style="font-size:13px;color:var(--sub)">🗣️</span></h2>
+    <p class="hint">日本語を中国語にしてみましょう。まず自分で言って（書いて）から「答えを見る」。日文译成中文。</p>
+    <div id="trList"></div>`;
+  const wrap=document.getElementById("trList");
+  items.forEach((it,idx)=>{
+    const q=document.createElement("div"); q.className="q";
+    q.innerHTML=`<div class="qnum">第${it.l}課 ・ Q${idx+1}</div>
+      <div class="qtext">${esc(it.jp)}</div>
+      <input class="blank" style="width:80%;max-width:420px" placeholder="ここに中国語を入力（任意）">
+      <div style="margin-top:8px"><button class="btn ghost sm">答えを見る</button></div>
+      <div class="fb"></div>`;
+    const fb=q.querySelector(".fb"), btn=q.querySelector("button");
+    btn.onclick=()=>{ fb.className="fb show good"; fb.innerHTML="模範解答：<b>"+esc(it.cn)+"</b>"; };
+    wrap.appendChild(q);
+  });
+}
+
+/* ============ ORDERING ============ */
+function renderOrder(){
+  const items=shuffle(byL(ORDER));
+  let score=0;
+  app.innerHTML=`<h2>並べ替え <span style="font-size:13px;color:var(--sub)">🔀</span></h2>
+    <p class="hint">語をタップして正しい順に並べ、文を完成させなさい。排列成正确的句子。</p>
+    <div class="scorebar"><span></span><span id="ordScore">正解：0 / ${items.length}</span></div>
+    <div id="ordList"></div>`;
+  const wrap=document.getElementById("ordList");
+  items.forEach((it,idx)=>{
+    const q=document.createElement("div"); q.className="q";
+    q.innerHTML=`<div class="qnum">第${it.l}課 ・ Q${idx+1}</div>
+      <div class="order-build"></div>
+      <div class="order-pool"></div>
+      <div style="margin-top:8px;display:flex;gap:6px">
+        <button class="btn sm chk">チェック</button>
+        <button class="btn ghost sm rst">リセット</button>
+      </div><div class="fb"></div>`;
+    const build=q.querySelector(".order-build"), pool=q.querySelector(".order-pool"), fb=q.querySelector(".fb");
+    const poolWords=shuffle(it.words);
+    let order=[];
+    function draw(){
+      build.innerHTML=""; pool.innerHTML="";
+      order.forEach((pi,oi)=>{ const e=document.createElement("span"); e.className="word inbuild"; e.textContent=poolWords[pi];
+        e.onclick=()=>{ order.splice(oi,1); draw(); }; build.appendChild(e); });
+      poolWords.forEach((w,pi)=>{ const e=document.createElement("span"); e.className="word"+(order.includes(pi)?" used":""); e.textContent=w;
+        e.onclick=()=>{ if(order.includes(pi))return; order.push(pi); draw(); }; pool.appendChild(e); });
+    }
+    q.querySelector(".chk").onclick=()=>{
+      const made=order.map(pi=>poolWords[pi]).join("");
+      if(made===it.ans){ fb.className="fb show good"; fb.textContent="✓ 正解！ "+it.ans+"。"; if(!q.dataset.done){score++;q.dataset.done=1;document.getElementById("ordScore").textContent="正解："+score+" / "+items.length;} }
+      else{ fb.className="fb show bad"; fb.textContent="✗ もう一度。（現在："+(made||"未入力")+"）"; }
+    };
+    q.querySelector(".rst").onclick=()=>{ order=[]; fb.className="fb"; draw(); };
+    wrap.appendChild(q); draw();
+  });
+}
+
+/* ============ FIX ============ */
+function renderFix(){
+  const items=shuffle(byL(FIX));
+  app.innerHTML=`<h2>間違い訂正 <span style="font-size:13px;color:var(--sub)">🔧</span></h2>
+    <p class="hint">文の間違いを直して、正しい中国語を書きなさい。改正句子中的错误。</p>
+    <div id="fixList"></div>`;
+  const wrap=document.getElementById("fixList");
+  items.forEach((it,idx)=>{
+    const q=document.createElement("div"); q.className="q";
+    q.innerHTML=`<div class="qnum">第${it.l}課 ・ Q${idx+1}</div>
+      <div class="qtext" style="color:var(--ng)">✗ ${esc(it.wrong)}</div>
+      <input class="blank" style="width:80%;max-width:420px" placeholder="正しい文を入力（任意）">
+      <div style="margin-top:8px"><button class="btn ghost sm">答えを見る</button></div>
+      <div class="fb"></div>`;
+    const fb=q.querySelector(".fb"), btn=q.querySelector("button");
+    btn.onclick=()=>{ fb.className="fb show good"; fb.innerHTML="正しい文：<b>"+esc(it.right)+"</b><br><span style='color:var(--sub)'>💡 "+esc(it.jp)+"</span>"; };
+    wrap.appendChild(q);
+  });
+}
+
+/* ============ MATCHING ============ */
+function renderMatch(){
+  // build pool of pairs (limit per round to 8 for playability)
+  let pairs=[];
+  const ls = curLesson==="all"? [1,2,3,4,5,6,7] : [Number(curLesson)];
+  ls.forEach(l=> VOCAB[l].forEach(v=> pairs.push({hz:v[0],jp:v[2]})));
+  pairs=shuffle(pairs).slice(0, Math.min(8,pairs.length));
+  const left=shuffle(pairs.map(p=>p.hz));
+  const right=shuffle(pairs.map(p=>p.jp));
+  const map={}; pairs.forEach(p=> map[p.hz]=p.jp);
+  app.innerHTML=`<h2>マッチング <span style="font-size:13px;color:var(--sub)">🔗</span></h2>
+    <p class="hint">中国語と日本語を線でつなぐように、左右を1つずつタップしなさい。连线：中文↔日本語。</p>
+    <div class="scorebar"><span id="mScore">正解：0 / ${pairs.length}</span><button class="btn ghost sm" id="mNew">新しい問題</button></div>
+    <div class="match">
+      <div class="mcol" id="mLeft"></div>
+      <div class="mcol" id="mRight"></div>
+    </div>
+    <div id="mDone"></div>`;
+  const L=document.getElementById("mLeft"), R=document.getElementById("mRight");
+  let selL=null, selR=null, done=0;
+  function mkItem(txt,side){
+    const e=document.createElement("div"); e.className="mitem"; e.textContent=txt; e.dataset.v=txt;
+    e.onclick=()=>{
+      if(e.classList.contains("done"))return;
+      if(side==="L"){ if(selL)selL.classList.remove("sel"); selL=e; e.classList.add("sel"); }
+      else{ if(selR)selR.classList.remove("sel"); selR=e; e.classList.add("sel"); }
+      if(selL&&selR){
+        if(map[selL.dataset.v]===selR.dataset.v){
+          selL.classList.add("done"); selR.classList.add("done");
+          selL.classList.remove("sel"); selR.classList.remove("sel");
+          done++; document.getElementById("mScore").textContent="正解："+done+" / "+pairs.length;
+          selL=null; selR=null;
+          if(done===pairs.length){ document.getElementById("mDone").innerHTML='<div class="done-msg">🎉 全部正解！おめでとう！</div>'; }
+        } else {
+          const a=selL,b=selR; a.classList.add("err"); b.classList.add("err");
+          setTimeout(()=>{ a.classList.remove("err","sel"); b.classList.remove("err","sel"); },350);
+          selL=null; selR=null;
+        }
+      }
+    };
+    return e;
+  }
+  left.forEach(t=> L.appendChild(mkItem(t,"L")));
+  right.forEach(t=> R.appendChild(mkItem(t,"R")));
+  document.getElementById("mNew").onclick=renderMatch;
+}
+
+/* ============ ROUTER ============ */
+function render(){
+  ({flash:renderFlash,fill:renderFill,trans:renderTrans,order:renderOrder,fix:renderFix,match:renderMatch}[curMode])();
+}
+document.querySelectorAll(".chip").forEach(c=> c.onclick=()=>{
+  document.querySelectorAll(".chip").forEach(x=>x.classList.remove("on")); c.classList.add("on");
+  curLesson=c.dataset.lesson; render();
+});
+document.querySelectorAll(".tab").forEach(t=> t.onclick=()=>{
+  document.querySelectorAll(".tab").forEach(x=>x.classList.remove("on")); t.classList.add("on");
+  curMode=t.dataset.mode; render();
+});
+render();
+</script>
+</body>
+</html>
